@@ -1,4 +1,5 @@
 <x-layouts.app title="Note nhanh">
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 <style>
 @media print {
     @page { size: A4 landscape; margin: 12mm; }
@@ -8,6 +9,10 @@
     #qtRoot .sticky { position: static !important; }
     .no-print { display: none !important; }
 }
+.qt-drag-handle, .qt-sub-handle { cursor: grab; }
+.qt-drag-handle:active, .qt-sub-handle:active { cursor: grabbing; }
+.qt-ghost { opacity: 0.4; background: #f1f5f9; }
+.qt-chosen { box-shadow: 0 4px 14px rgba(0,0,0,0.08); }
 </style>
 <div x-data="quickNotes()" x-init="init()" class="flex gap-6" id="qtRoot">
     {{-- LEFT: content --}}
@@ -51,15 +56,20 @@
         </div>
 
         {{-- list --}}
-        <div class="space-y-2 mb-3">
-            <template x-if="dayTasks.length === 0">
-                <div class="bg-white border border-dashed border-border rounded-xl p-10 text-center text-sm text-neutral">
-                    Không có công việc nào vào ngày này.
-                </div>
-            </template>
+        <template x-if="dayTasks.length === 0">
+            <div class="bg-white border border-dashed border-border rounded-xl p-10 text-center text-sm text-neutral mb-3">
+                Không có công việc nào vào ngày này.
+            </div>
+        </template>
+        <div class="space-y-2 mb-3" x-ref="taskList" x-init="initSortable($refs.taskList)">
             <template x-for="t in dayTasks" :key="t.id">
-                <div class="bg-white border border-border rounded-xl p-3 flex items-start gap-3 hover:shadow-sm transition"
+                <div class="bg-white border border-border rounded-xl p-3 flex items-start gap-3 hover:shadow-sm transition qt-item"
+                     :data-id="t.id"
                      :class="effectiveStatus(t)==='done' ? 'opacity-80' : ''">
+                    {{-- drag handle --}}
+                    <button type="button" class="qt-drag-handle no-print mt-0.5 p-1 -ml-1 text-neutral-light hover:text-neutral flex-shrink-0" title="Kéo để sắp xếp">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/></svg>
+                    </button>
                     {{-- checkbox --}}
                     <button @click="toggleDone(t)"
                             class="w-5 h-5 mt-0.5 rounded border flex-shrink-0 flex items-center justify-center transition"
@@ -93,15 +103,19 @@
 
                         {{-- subtasks --}}
                         <template x-if="(t.subtasks || []).length">
-                            <div class="mt-2 space-y-1">
+                            <div class="mt-2 space-y-1 qt-sublist" :data-task-id="t.id" x-init="initSubSortable($el, t)">
                                 <template x-for="(st, idx) in t.subtasks" :key="st.id">
-                                    <div class="flex items-center gap-2 text-xs group/st">
+                                    <div class="flex items-center gap-2 text-xs group/st qt-sub-item" :data-sub-id="st.id">
+                                        <button type="button" class="qt-sub-handle no-print text-neutral-light hover:text-neutral flex-shrink-0" title="Kéo để sắp xếp">
+                                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M7 4a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm9-12a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zm0 6a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z"/></svg>
+                                        </button>
                                         <button @click="toggleSubtask(t, idx)"
                                                 class="w-4 h-4 rounded border flex-shrink-0 flex items-center justify-center transition"
                                                 :class="st.done ? 'bg-secondary border-secondary' : 'border-neutral-light hover:bg-surface-alt'">
                                             <svg x-show="st.done" class="w-2.5 h-2.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
                                         </button>
                                         <span class="flex-1" :class="st.done ? 'line-through text-neutral' : 'text-primary'" x-text="st.title"></span>
+                                        <button @click="editSubtask(t, idx)" class="opacity-0 group-hover/st:opacity-100 text-secondary hover:underline text-[10px]" title="Sửa">Sửa</button>
                                         <button @click="removeSubtask(t, idx)" class="opacity-0 group-hover/st:opacity-100 text-danger hover:underline text-[10px]" title="Xóa">✕</button>
                                     </div>
                                 </template>
@@ -142,6 +156,9 @@
                     </div>
 
                     <div class="flex items-center gap-1 flex-shrink-0 relative">
+                        <button @click="editTitle(t)" class="p-1.5 rounded hover:bg-surface-alt transition" title="Sửa tên">
+                            <svg class="w-4 h-4 text-neutral" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                        </button>
                         <button @click.stop="openStatusId = (openStatusId===t.id ? null : t.id)" class="px-2 py-1 text-xs border border-border rounded-md hover:bg-surface-alt transition">Trạng thái ▾</button>
                         <div x-show="openStatusId===t.id" x-cloak @click.outside="openStatusId=null"
                              class="absolute right-0 top-9 z-50 w-52 bg-white border border-border rounded-xl shadow-lg py-1">
@@ -224,6 +241,7 @@ function quickNotes(){
     const URLS = {
         listBase: @json(route('quick-notes.list')),
         storeBase: @json(route('quick-notes.store')),
+        reorder: @json(route('quick-notes.reorder')),
         base:   '/api/quick-notes',
     };
     const STATUS_OPTS = [
@@ -284,7 +302,11 @@ function quickNotes(){
         get monthLabel(){ return new Date(this.currentISO).toLocaleDateString('vi-VN',{month:'long',year:'numeric'}); },
         get calMonthLabel(){ return this.calMonth.toLocaleDateString('vi-VN',{month:'long',year:'numeric'}); },
 
-        get dayTasks(){ return this.tasks.filter(t => t.iso===this.currentISO); },
+        get dayTasks(){
+            return this.tasks
+                .filter(t => t.iso===this.currentISO)
+                .sort((a,b) => (a.position ?? 0) - (b.position ?? 0) || a.id - b.id);
+        },
         get projects(){ return [...new Set(this.tasks.map(t=>t.project).filter(Boolean))]; },
 
         get statsRow(){
@@ -363,6 +385,49 @@ function quickNotes(){
             }
             await this._patch(t.id, payload);
         },
+        async editTitle(t){
+            const v = prompt('Sửa tên công việc:', t.title || '');
+            if (v===null) return;
+            const title = v.trim();
+            if (!title) return;
+            await this._patch(t.id, { title });
+        },
+        initSubSortable(el, t){
+            if (!el || el._qtSub) return;
+            el._qtSub = Sortable.create(el, {
+                handle: '.qt-sub-handle',
+                animation: 150,
+                ghostClass: 'qt-ghost',
+                chosenClass: 'qt-chosen',
+                onEnd: async () => {
+                    const order = Array.from(el.querySelectorAll('.qt-sub-item'))
+                        .map(n => String(n.dataset.subId));
+                    const map = new Map((t.subtasks || []).map(s => [String(s.id), s]));
+                    const list = order.map(id => map.get(id)).filter(Boolean);
+                    await this._patch(t.id, { subtasks: list });
+                },
+            });
+        },
+        initSortable(el){
+            if (!el || el._qtSortable) return;
+            el._qtSortable = Sortable.create(el, {
+                handle: '.qt-drag-handle',
+                animation: 150,
+                ghostClass: 'qt-ghost',
+                chosenClass: 'qt-chosen',
+                onEnd: () => this.persistOrder(),
+            });
+        },
+        async persistOrder(){
+            const ids = Array.from(this.$refs.taskList.querySelectorAll('.qt-item'))
+                .map(el => parseInt(el.dataset.id, 10))
+                .filter(Boolean);
+            ids.forEach((id, idx) => {
+                const t = this.tasks.find(x => x.id === id);
+                if (t) t.position = idx;
+            });
+            await this.api(URLS.reorder, { method:'POST', body:JSON.stringify({ ids }) });
+        },
         async editNote(t){
             const v = prompt('Ghi chú cho công việc:', t.note || '');
             if (v===null) return;
@@ -377,6 +442,15 @@ function quickNotes(){
             if (v===null) return;
             const title = v.trim(); if (!title) return;
             const list = [...(t.subtasks || []), { id: Date.now(), title, done: false }];
+            await this._patch(t.id, { subtasks: list });
+        },
+        async editSubtask(t, idx){
+            const cur = (t.subtasks || [])[idx];
+            if (!cur) return;
+            const v = prompt('Sửa tên task con:', cur.title || '');
+            if (v===null) return;
+            const title = v.trim(); if (!title) return;
+            const list = (t.subtasks || []).map((s, i) => i===idx ? { ...s, title } : s);
             await this._patch(t.id, { subtasks: list });
         },
         async toggleSubtask(t, idx){

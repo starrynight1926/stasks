@@ -61,7 +61,7 @@ class QuickNoteController extends Controller
                 $q->where('member_id', (int) $filter);
             }
         }
-        return response()->json($q->orderBy('id')->get()->map(fn($t) => $this->shape($t)));
+        return response()->json($q->orderBy('iso')->orderBy('position')->orderBy('id')->get()->map(fn($t) => $this->shape($t)));
     }
 
     public function store(Request $request)
@@ -126,6 +126,22 @@ class QuickNoteController extends Controller
         return response()->json(['original' => $this->shape($quickNote->fresh()), 'clone' => $this->shape($clone)]);
     }
 
+    public function reorder(Request $request)
+    {
+        $data = $request->validate([
+            'ids'   => 'required|array',
+            'ids.*' => 'integer',
+        ]);
+        $visible = $this->visibleIds();
+        $notes = QuickNote::whereIn('id', $data['ids'])->get();
+        foreach ($notes as $n) {
+            if (!$this->canAccess($n)) continue;
+            $pos = array_search($n->id, $data['ids'], true);
+            if ($pos !== false) $n->update(['position' => $pos]);
+        }
+        return response()->json(['ok' => true]);
+    }
+
     public function destroy(QuickNote $quickNote)
     {
         abort_unless($this->canAccess($quickNote), 403);
@@ -147,6 +163,7 @@ class QuickNoteController extends Controller
             'subtasks' => $t->subtasks ?? [],
             'carried_to_id' => $t->carried_to_id,
             'member_id' => $t->member_id,
+            'position' => $t->position,
         ];
     }
 }
