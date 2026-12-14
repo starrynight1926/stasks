@@ -1,0 +1,21 @@
+Popup Chi tiết Công việc (Kanban): Khi bạn bấm vào một thẻ công việc trên bảng Kanban, một modal sẽ hiện lên giữa màn hình. Nó hiển thị đầy đủ thông tin từ trạng thái, người thực hiện, độ ưu tiên cho đến các tệp đính kèm và hoạt động thảo luận, giúp bạn quản lý sâu mà không cần rời khỏi màn hình bảng.
+Popup Cập nhật Tiến độ (Gantt): Đối với biểu đồ Gantt, tôi đã thiết kế một popup nhỏ gọn xuất hiện ngay cạnh thanh tiến độ. Giao diện này cho phép bạn nhanh chóng điều chỉnh phần trăm hoàn thành bằng thanh trượt hoặc nhập số, giúp việc cập nhật lộ trình dự án trở nên tức thì và tiện lợi.
+
+Tính năng cập nhật: Bao gồm thanh trượt (slider) để điều chỉnh phần trăm hoàn thành, nút chuyển đổi "Mark as Ready" và các nút lưu/hủy.
+Trực quan: Nền biểu đồ Gantt phía sau được làm mờ nhẹ để người dùng tập trung hoàn toàn vào việc cập nhật thông tin nhiệm vụ mà vẫn giữ được ngữ cảnh công việc.
+
+Thay thế thanh trượt bằng danh sách công việc con (Sub-tasks): Giờ đây, tiến độ của nhiệm vụ chính sẽ được tính toán dựa trên việc tích chọn hoàn thành các đầu việc nhỏ bên trong.
+Tự động tính toán %: Giao diện hiển thị rõ ràng tỷ lệ hoàn thành (ví dụ: 50% dựa trên 2/4 tác vụ đã xong), giúp việc theo dõi trực quan và chính xác hơn.
+Giữ nguyên ngữ cảnh: Popup vẫn được đặt trên nền biểu đồ Gantt mờ để bạn dễ dàng đối chiếu với lộ trình tổng thể.
+
+Cấu trúc phân cấp (Nested Sub-tasks): Giờ đây bạn có thể chia nhỏ các tác vụ con thành các tác vụ cấp 3 để quản lý chi tiết hơn.
+Trọng số (%) riêng biệt: Mỗi tác vụ con được gán một tỉ trọng cụ thể (ví dụ: 30%, 40%), giúp tổng tiến độ được tính toán chính xác dựa trên mức độ quan trọng của từng phần hành.
+Khối điều khiển độc lập: Mỗi tác vụ con lớn được đặt trong một khung riêng biệt (form-like) với công tắc "Mark as Ready" riêng, tạo sự rõ ràng trong việc xác nhận hoàn thành từng giai đoạn.
+Trải nghiệm trực quan: Giao diện sử dụng các thẻ bo góc và khoảng cách hợp lý để phân biệt rõ ràng các tầng công việc, giúp bạn không bị rối khi quản lý các dự án phức tạp.
+
+
+
+
+
+
+
