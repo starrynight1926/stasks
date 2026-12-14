@@ -291,6 +291,35 @@
     </div>
 
     <script>
+        // Session-expired guard: nếu bất kỳ fetch nào trả 401/419 → quay về login
+        (function () {
+            const origFetch = window.fetch;
+            let redirecting = false;
+            function goLogin() {
+                if (redirecting) return;
+                redirecting = true;
+                const next = encodeURIComponent(window.location.pathname + window.location.search);
+                window.location.href = '/login?next=' + next;
+            }
+            window.fetch = function (...args) {
+                return origFetch.apply(this, args).then(res => {
+                    if (!res) return res;
+                    if (res.status === 401 || res.status === 419) { goLogin(); return res; }
+                    // fetch tự follow redirect; nếu bị đẩy về /login thì res.url chứa /login
+                    if (res.redirected && /\/login(\?|$)/.test(res.url)) { goLogin(); }
+                    return res;
+                }).catch(err => { throw err; });
+            };
+
+            // Heartbeat: định kỳ 60s + khi tab focus lại → ping /api/ping, nếu 401 → interceptor redirect
+            function ping() {
+                try { window.fetch('/api/ping', { headers: { 'Accept': 'application/json' }, cache: 'no-store' }); } catch (e) {}
+            }
+            setInterval(() => { if (document.visibilityState === 'visible') ping(); }, 60000);
+            document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ping(); });
+            window.addEventListener('focus', ping);
+        })();
+
         document.addEventListener('alpine:init', () => {
             Alpine.store('modal', { open: false, component: null, data: {} });
             Alpine.store('ctx', {

@@ -23,6 +23,8 @@ Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 Route::middleware('simple.auth')->group(function () {
     Route::get('/', fn() => redirect()->route('quick-tasks'));
 
+    Route::get('/api/ping', fn() => response()->json(['ok' => true]))->name('ping');
+
     Route::get('/quick-tasks', [QuickNoteController::class, 'index'])->name('quick-tasks');
     Route::get('/api/quick-notes', [QuickNoteController::class, 'list'])->name('quick-notes.list');
     Route::post('/api/quick-notes', [QuickNoteController::class, 'store'])->name('quick-notes.store');

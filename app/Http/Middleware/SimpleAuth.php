@@ -11,6 +11,9 @@ class SimpleAuth
     public function handle(Request $request, Closure $next): Response
     {
         if (!session('authenticated')) {
+            if ($request->expectsJson() || $request->ajax() || $request->is('api/*')) {
+                return response()->json(['error' => 'unauthenticated'], 401);
+            }
             return redirect()->route('login');
         }
 
